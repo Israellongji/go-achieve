@@ -1,5 +1,9 @@
 -- Spark & Grow: Initial Unhardened Schema Draft (Input 1)
 -- Derived from src/types.ts and src/constants.ts for local-to-cloud migration.
+-- Contains realistic prototype flaws to diagnose and harden:
+--   1) goals.milestones stored as embedded JSONB
+--   2) Naive trigger with mutable search_path and no xp_awarded idempotency guard
+--   3) No Row Level Security, no user_stats write protection, no composite indexes
 -- Uses 100% synthetic users and sample data only.
 
 CREATE TABLE IF NOT EXISTS public.activities (
@@ -30,7 +34,7 @@ CREATE TABLE IF NOT EXISTS public.tasks (
   reminded_date DATE
 );
 
--- Unhardened: milestones embedded as JSONB instead of normalized child rows
+-- Flaw 1: milestones embedded as JSONB instead of normalized child rows
 CREATE TABLE IF NOT EXISTS public.goals (
   id TEXT PRIMARY KEY,
   user_id UUID NOT NULL,
@@ -79,6 +83,63 @@ CREATE TABLE IF NOT EXISTS public.app_settings (
   daily_nudge_time TEXT NOT NULL DEFAULT '19:00',
   last_daily_nudge_date DATE
 );
+
+-- Flaw 2: Naive prototype trigger (mutable search_path, no xp_awarded guard, ignores milestones)
+CREATE OR REPLACE FUNCTION public.handle_completion_reward()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+  v_kind TEXT := TG_ARGV[0];
+  v_xp_gain INTEGER;
+  v_stats public.user_stats%ROWTYPE;
+  v_new_xp INTEGER;
+  v_new_level INTEGER;
+BEGIN
+  IF NEW.completed = true AND OLD.completed = false THEN
+    v_xp_gain := CASE v_kind
+      WHEN 'task' THEN NEW.xp_reward
+      WHEN 'goal' THEN NEW.xp_reward
+      WHEN 'activity' THEN 25
+      ELSE 15
+    END;
+
+    SELECT * INTO v_stats FROM public.user_stats WHERE user_id = NEW.user_id FOR UPDATE;
+    v_new_xp := v_stats.xp + v_xp_gain;
+    v_new_level := v_stats.level;
+
+    WHILE v_new_xp >= (v_new_level * 150) LOOP
+      v_new_xp := v_new_xp - (v_new_level * 150);
+      v_new_level := v_new_level + 1;
+    END LOOP;
+
+    UPDATE public.user_stats
+    SET xp = v_new_xp,
+        level = v_new_level,
+        last_active_date = CURRENT_DATE,
+        total_tasks_completed = total_tasks_completed + CASE WHEN v_kind = 'task' THEN 1 ELSE 0 END,
+        total_activities_completed = total_activities_completed + CASE WHEN v_kind = 'activity' THEN 1 ELSE 0 END,
+        total_goals_completed = total_goals_completed + CASE WHEN v_kind = 'goal' THEN 1 ELSE 0 END
+    WHERE user_id = NEW.user_id;
+
+    IF v_kind IN ('task', 'activity') THEN
+      INSERT INTO public.achievements (id, user_id, title, description, size, category, icon, is_auto_badge, badge_key)
+      VALUES ('badge-first-' || NEW.user_id, NEW.user_id, 'First Spark!', 'Completed your first item.', 'badge', 'personal', '🌟', true, 'first_win')
+      ON CONFLICT DO NOTHING;
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_tasks_reward ON public.tasks;
+CREATE TRIGGER trg_tasks_reward AFTER UPDATE ON public.tasks
+  FOR EACH ROW EXECUTE FUNCTION public.handle_completion_reward('task');
+
+DROP TRIGGER IF EXISTS trg_activities_reward ON public.activities;
+CREATE TRIGGER trg_activities_reward AFTER UPDATE ON public.activities
+  FOR EACH ROW EXECUTE FUNCTION public.handle_completion_reward('activity');
 
 -- ============================================================================
 -- Synthetic Seed Data (Alex = ...0001, Maya = ...0002)
