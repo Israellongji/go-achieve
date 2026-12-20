@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Heart, Sparkles, Target, Trophy } from 'lucide-react';
+import { Heart, Target, Trophy } from 'lucide-react';
 import { Link } from 'react-router';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import { AuthLayout, FormAlert } from './AuthUI';
@@ -44,7 +44,6 @@ export function WelcomePage() {
           to="/signup"
           className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-3 text-sm font-bold text-white shadow-md shadow-indigo-500/25 hover:from-indigo-500 hover:to-violet-500 transition"
         >
-          <Sparkles className="h-4 w-4" />
           Create my account
         </Link>
         <Link

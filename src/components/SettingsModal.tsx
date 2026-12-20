@@ -11,14 +11,18 @@ import {
   Loader2,
   LogOut,
   Send,
+  SlidersHorizontal,
   Smartphone,
-  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
-import { TASTE_QUESTIONS } from '../content/tasteQuestions';
+import {
+  TASTE_QUESTIONS,
+  getTasteSelections,
+  toggleTasteSelection,
+} from '../content/tasteQuestions';
 import { uploadAvatarImage } from '../lib/avatarUpload';
 import { needsIosHomeScreenInstall } from '../lib/push';
 import type { NotificationPrefs } from '../lib/push';
@@ -137,7 +141,7 @@ export function SettingsModal(props: SettingsModalProps) {
   };
 
   const handleToggleTaste = (qId: string, value: string) => {
-    const next = { ...tastes, [qId]: tastes[qId] === value ? '' : value };
+    const next = toggleTasteSelection(tastes, qId, value);
     void updateProfile({ taste_preferences: next });
   };
 
@@ -272,23 +276,26 @@ export function SettingsModal(props: SettingsModalProps) {
                 className="flex w-full items-center justify-between text-xs font-bold text-violet-900 dark:text-violet-200 cursor-pointer"
               >
                 <span className="flex items-center gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5 text-violet-500" />
+                  <SlidersHorizontal className="h-3.5 w-3.5 text-violet-500" />
                   My Taste &amp; Vibe Answers
                 </span>
                 {showTastes ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
               </button>
               {showTastes && (
                 <div className="space-y-3 pt-1">
-                  {TASTE_QUESTIONS.map((q) => (
+                  {TASTE_QUESTIONS.map((q) => {
+                    const selectedValues = getTasteSelections(tastes, q.id);
+                    return (
                     <div key={q.id} className="space-y-1">
                       <p className="text-[11px] font-bold text-slate-700 dark:text-slate-200">{q.title}</p>
                       <div className="flex flex-wrap gap-1">
                         {q.options.map((opt) => {
-                          const active = tastes[q.id] === opt.value;
+                          const active = selectedValues.includes(opt.value);
                           return (
                             <button
                               key={opt.value}
                               type="button"
+                              aria-pressed={active}
                               onClick={() => handleToggleTaste(q.id, opt.value)}
                               className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold transition cursor-pointer ring-1 ${
                                 active
@@ -303,7 +310,8 @@ export function SettingsModal(props: SettingsModalProps) {
                         })}
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>

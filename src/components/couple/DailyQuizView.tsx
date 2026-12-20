@@ -246,7 +246,7 @@ export function DailyQuizView({
             className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-violet-500/25 hover:from-violet-500 hover:to-fuchsia-500 disabled:opacity-50 transition cursor-pointer"
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-            Submit My Answers &amp; Reveal ✨
+            Submit My Answers &amp; Reveal
           </button>
         </div>
       )}

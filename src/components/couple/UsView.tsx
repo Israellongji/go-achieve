@@ -16,14 +16,15 @@ import {
   Pencil,
   Plus,
   ShieldCheck,
-  Sparkles,
   Target,
   Trash2,
   Trophy,
+  Users,
   X,
 } from 'lucide-react';
 import { useState } from 'react';
 import { CATEGORY_META } from '../../constants';
+import type { TastePreferences } from '../../content/tasteQuestions';
 import type {
   AccessGrantMap,
   AchievementEntry,
@@ -93,7 +94,7 @@ interface UsViewProps {
   myName: string;
   myAvatar: string;
   myAvatarUrl?: string | null;
-  myTastes?: Record<string, string>;
+  myTastes?: TastePreferences;
   couple: CoupleInfo | null;
   partner: PartnerProfile | null;
   pendingInvite: CoupleInvite | null;
@@ -394,7 +395,7 @@ export function UsView(props: UsViewProps) {
               { key: 'topics' as UsSubTab, label: 'Topic', icon: MessageCircleHeart },
               { key: 'planner' as UsSubTab, label: 'Planner', icon: CalendarHeart },
               ...(showFaithFeatures ? [{ key: 'prayer' as UsSubTab, label: 'Prayer', icon: HandHeart }] : []),
-              { key: 'shared' as UsSubTab, label: 'Shared', icon: Sparkles },
+              { key: 'shared' as UsSubTab, label: 'Shared', icon: Users },
               { key: 'partner' as UsSubTab, label: partner.displayName.split(' ')[0], icon: Eye, badge: `${grantedCount}/4` },
               { key: 'privacy' as UsSubTab, label: 'Privacy', icon: ShieldCheck },
             ].map(({ key, label, icon: Icon, badge }) => {

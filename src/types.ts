@@ -1,3 +1,5 @@
+import type { TastePreferences } from './content/tasteQuestions';
+
 export type Category = 'health' | 'career' | 'learning' | 'personal' | 'creative' | 'finance';
 
 export type TaskScope = 'daily' | 'weekly';
@@ -143,7 +145,7 @@ export interface PartnerProfile {
   displayName: string;
   avatarEmoji: string;
   avatarUrl?: string;
-  tastePreferences?: Record<string, string>;
+  tastePreferences?: TastePreferences;
   level?: number;
   streak?: number;
 }

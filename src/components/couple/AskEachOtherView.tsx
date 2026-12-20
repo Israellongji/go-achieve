@@ -4,11 +4,12 @@ import { useState } from 'react';
 import { ASK_CATEGORIES, ASK_QUESTION_TEMPLATES } from '../../content/coupleContent';
 import type { AskTemplate } from '../../content/coupleContent';
 import { buildSmartAskQuestionsFromTastes } from '../../content/tasteQuestions';
+import type { TastePreferences } from '../../content/tasteQuestions';
 import type { PartnerProfile, QuestionSet } from '../../types';
 
 interface AskEachOtherViewProps {
   currentUserId: string | null;
-  myTastes?: Record<string, string>;
+  myTastes?: TastePreferences;
   partner: PartnerProfile;
   questionSets: QuestionSet[];
   onSendQuestionSet: (
@@ -245,7 +246,7 @@ export function AskEachOtherView({
                             className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-rose-500 to-fuchsia-600 px-4 py-3 text-sm font-bold text-white shadow-md shadow-pink-500/20 disabled:opacity-50 cursor-pointer"
                           >
                             {answering && <Loader2 className="h-4 w-4 animate-spin" />}
-                            Lock in &amp; Reveal Answer ✨
+                            Lock in &amp; Reveal Answer
                           </button>
                           <p className="text-center text-[11px] text-slate-400">
                             {partner.displayName.split(' ')[0]}’s real answer stays hidden until you submit yours.

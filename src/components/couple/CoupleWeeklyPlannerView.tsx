@@ -1,4 +1,4 @@
-import { CalendarHeart, ChevronDown, ChevronUp, Clock, Pencil, Sparkles, X } from 'lucide-react';
+import { CalendarHeart, ChevronDown, ChevronUp, Clock, Lightbulb, Pencil, X } from 'lucide-react';
 import { useState } from 'react';
 import {
   PLANNER_THEME_PRESETS,
@@ -240,7 +240,7 @@ export function CoupleWeeklyPlannerView({
                       onClick={() => setExpandedDow(isExpanded ? null : dow)}
                       className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
                     >
-                      <Sparkles className="h-3 w-3" />
+                      <Lightbulb className="h-3 w-3" />
                       Suggested ideas
                       {isExpanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
                     </button>

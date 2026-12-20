@@ -21,6 +21,7 @@ import {
   getPresetForTheme,
 } from '../../content/coupleContent';
 import { buildTasteRecommendations } from '../../content/tasteQuestions';
+import type { TastePreferences } from '../../content/tasteQuestions';
 import type {
   CouplePlannerDay,
   CoupleWeeklyRecap,
@@ -35,7 +36,7 @@ import { getTodayStr } from '../../utils/notifications';
 interface CoupleOverviewProps {
   coupleId: string;
   currentUserId: string | null;
-  myTastes?: Record<string, string>;
+  myTastes?: TastePreferences;
   partner: PartnerProfile;
   showFaithFeatures: boolean;
   quizSubmissions: DailyQuizSubmission[];

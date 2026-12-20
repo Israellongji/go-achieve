@@ -1,3 +1,4 @@
+import type { TastePreferences } from '../content/tasteQuestions';
 import { supabase } from '../lib/supabase';
 import type {
   AccessGrantMap,
@@ -318,7 +319,7 @@ export async function fetchCoupleContext(userId: string): Promise<CoupleContextP
         displayName: pRes.data.display_name,
         avatarEmoji: pRes.data.avatar_emoji,
         avatarUrl: pRes.data.avatar_url ?? undefined,
-        tastePreferences: (pRes.data.taste_preferences as Record<string, string> | null) ?? undefined,
+        tastePreferences: (pRes.data.taste_preferences as TastePreferences | null) ?? undefined,
         level: sRes.data?.level ?? undefined,
         streak: sRes.data?.streak ?? undefined,
       };

@@ -18,10 +18,10 @@ import {
   Moon,
   Settings,
   ShieldCheck,
-  Sparkles,
   Sun,
   Target,
   Trophy,
+  Users,
   Volume2,
   VolumeX,
   X,
@@ -40,14 +40,14 @@ const PERSONAL_ITEMS: { key: Exclude<AppTabKey, 'us'>; label: string; icon: type
   { key: 'achievements', label: 'Achievements', icon: Trophy },
 ];
 
-const US_SUB_ITEMS: { key: UsSubTab; label: string; icon: typeof Sparkles; faithOnly?: boolean }[] = [
+const US_SUB_ITEMS: { key: UsSubTab; label: string; icon: typeof Users; faithOnly?: boolean }[] = [
   { key: 'overview', label: 'Overview', icon: LayoutDashboard },
   { key: 'quiz', label: 'Daily Quiz', icon: HelpCircle },
   { key: 'ask', label: 'Ask Each Other', icon: MessageSquareHeart },
   { key: 'topics', label: 'Daily Topic', icon: MessageCircleHeart },
   { key: 'planner', label: 'Weekly Planner', icon: CalendarHeart },
   { key: 'prayer', label: 'Prayer & Reflection', icon: HandHeart, faithOnly: true },
-  { key: 'shared', label: 'Shared Space', icon: Sparkles },
+  { key: 'shared', label: 'Shared Space', icon: Users },
   { key: 'partner', label: "Partner's Space", icon: Eye },
   { key: 'privacy', label: 'Privacy & Sharing', icon: ShieldCheck },
 ];

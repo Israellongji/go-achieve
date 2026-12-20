@@ -1,10 +1,15 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Camera, Check, Heart, Loader2, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Camera, Check, Heart, Loader2, X } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../../auth/AuthProvider';
 import { UserAvatar } from '../../components/UserAvatar';
-import { TASTE_QUESTIONS } from '../../content/tasteQuestions';
+import {
+  TASTE_QUESTIONS,
+  getTasteSelections,
+  toggleTasteSelection,
+} from '../../content/tasteQuestions';
+import type { TastePreferences } from '../../content/tasteQuestions';
 import { uploadAvatarImage } from '../../lib/avatarUpload';
 import { ThemeSwitcher } from '../../theme/ThemeSwitcher';
 import { AuthLayout, FormAlert, TextField } from './AuthUI';
@@ -43,8 +48,8 @@ export function OnboardingPage() {
   const [uploading, setUploading] = useState(false);
   const [timezone, setTimezone] = useState(profile?.timezone || detectedTz);
 
-  // Step 2: Taste & Vibe answers
-  const [tastes, setTastes] = useState<Record<string, string>>(profile?.taste_preferences || {});
+  // Step 2: Taste & Vibe answers (multi-select per question)
+  const [tastes, setTastes] = useState<TastePreferences>(profile?.taste_preferences || {});
 
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -91,7 +96,11 @@ export function OnboardingPage() {
     navigate(from && from !== '/onboarding' ? from : '/', { replace: true });
   };
 
-  const answeredCount = Object.keys(tastes).filter((k) => tastes[k]).length;
+  const answeredCount = TASTE_QUESTIONS.filter((q) => getTasteSelections(tastes, q.id).length > 0).length;
+  const totalSelectedTags = TASTE_QUESTIONS.reduce(
+    (sum, q) => sum + getTasteSelections(tastes, q.id).length,
+    0
+  );
 
   return (
     <AuthLayout
@@ -259,27 +268,32 @@ export function OnboardingPage() {
             className="space-y-4"
           >
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Tap whatever feels most like you ({answeredCount}/{TASTE_QUESTIONS.length} answered). We’ll use this for
-              tailored ideas &amp; pre-filled spouse quiz questions!
+              Pick one or more for each question (select all that apply) — {answeredCount}/{TASTE_QUESTIONS.length}{' '}
+              questions answered.
             </p>
 
             <div className="max-h-[420px] space-y-4 overflow-y-auto pr-1">
-              {TASTE_QUESTIONS.map((q) => (
+              {TASTE_QUESTIONS.map((q) => {
+                const selectedValues = getTasteSelections(tastes, q.id);
+                return (
                 <div key={q.id} className="space-y-1.5">
-                  <p className="font-display text-sm font-bold text-slate-900 dark:text-white">{q.title}</p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-display text-sm font-bold text-slate-900 dark:text-white">{q.title}</p>
+                    {selectedValues.length > 0 && (
+                      <span className="shrink-0 rounded-full bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 text-[10px] font-bold text-indigo-600 dark:text-indigo-300">
+                        {selectedValues.length} selected
+                      </span>
+                    )}
+                  </div>
                   <div className="flex flex-wrap gap-1.5">
                     {q.options.map((opt) => {
-                      const active = tastes[q.id] === opt.value;
+                      const active = selectedValues.includes(opt.value);
                       return (
                         <button
                           key={opt.value}
                           type="button"
-                          onClick={() =>
-                            setTastes((prev) => ({
-                              ...prev,
-                              [q.id]: active ? '' : opt.value,
-                            }))
-                          }
+                          aria-pressed={active}
+                          onClick={() => setTastes((prev) => toggleTasteSelection(prev, q.id, opt.value))}
                           className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition cursor-pointer ring-1 ${
                             active
                               ? 'bg-gradient-to-r from-indigo-600 to-fuchsia-600 text-white ring-indigo-500 shadow-sm'
@@ -294,7 +308,8 @@ export function OnboardingPage() {
                     })}
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
 
             <div className="flex items-center gap-2 pt-1">
@@ -338,23 +353,23 @@ export function OnboardingPage() {
                 Ready, {name.trim() || 'Friend'}!
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                {answeredCount > 0
-                  ? `We saved ${answeredCount} taste picks to personalize your tips and spouse quizzes.`
+                {totalSelectedTags > 0
+                  ? `We saved ${totalSelectedTags} taste pick${totalSelectedTags === 1 ? '' : 's'} across ${answeredCount} question${answeredCount === 1 ? '' : 's'} to personalize your tips and spouse quizzes.`
                   : 'You can add your taste picks or photo anytime in Settings.'}
               </p>
             </div>
 
-            {answeredCount > 0 && (
+            {totalSelectedTags > 0 && (
               <div className="flex flex-wrap justify-center gap-1.5">
-                {TASTE_QUESTIONS.map((q) =>
-                  tastes[q.id] ? (
+                {TASTE_QUESTIONS.flatMap((q) =>
+                  getTasteSelections(tastes, q.id).map((val) => (
                     <span
-                      key={q.id}
+                      key={`${q.id}:${val}`}
                       className="rounded-full bg-violet-50 dark:bg-violet-950/50 px-2.5 py-1 text-[11px] font-bold text-violet-700 dark:text-violet-300 ring-1 ring-violet-200 dark:ring-violet-800"
                     >
-                      {tastes[q.id]}
+                      {val}
                     </span>
-                  ) : null
+                  ))
                 )}
               </div>
             )}
@@ -382,7 +397,7 @@ export function OnboardingPage() {
                 onClick={() => void handleFinish()}
                 className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-violet-500/25 disabled:opacity-60 cursor-pointer"
               >
-                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
                 Start My Journey!
               </button>
             </div>

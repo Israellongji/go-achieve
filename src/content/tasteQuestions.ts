@@ -1,3 +1,5 @@
+export type TastePreferences = Record<string, string | string[]>;
+
 export interface TasteOption {
   value: string;
   label: string;
@@ -10,6 +12,36 @@ export interface TasteQuestion {
   subtitle: string;
   askPartnerPrompt: string;
   options: TasteOption[];
+}
+
+export function getTasteSelections(
+  tastes: TastePreferences | undefined | null,
+  key: string
+): string[] {
+  if (!tastes) return [];
+  const raw = tastes[key];
+  if (Array.isArray(raw)) return raw.map((v) => v.trim()).filter(Boolean);
+  if (typeof raw === 'string' && raw.trim()) return [raw.trim()];
+  return [];
+}
+
+export function toggleTasteSelection(
+  tastes: TastePreferences,
+  key: string,
+  value: string
+): Record<string, string[]> {
+  const result: Record<string, string[]> = {};
+  for (const k of Object.keys(tastes)) {
+    const arr = getTasteSelections(tastes, k);
+    if (arr.length > 0) result[k] = arr;
+  }
+  const current = result[key] ?? [];
+  const next = current.includes(value)
+    ? current.filter((item) => item !== value)
+    : [...current, value];
+  if (next.length > 0) result[key] = next;
+  else delete result[key];
+  return result;
 }
 
 export const TASTE_QUESTIONS: TasteQuestion[] = [
@@ -93,23 +125,27 @@ export const TASTE_QUESTIONS: TasteQuestion[] = [
 ];
 
 export function buildSmartAskQuestionsFromTastes(
-  tastes: Record<string, string> | undefined | null
+  tastes: TastePreferences | undefined | null
 ): { prompt: string; authorAnswer: string }[] {
   if (!tastes) return [];
   const results: { prompt: string; authorAnswer: string }[] = [];
   for (const q of TASTE_QUESTIONS) {
-    const val = tastes[q.id];
-    if (val && val.trim()) {
-      results.push({ prompt: q.askPartnerPrompt, authorAnswer: val });
+    const vals = getTasteSelections(tastes, q.id);
+    if (vals.length > 0) {
+      results.push({ prompt: q.askPartnerPrompt, authorAnswer: vals.join(', ') });
     }
   }
   return results;
 }
 
-export function buildPersonalTipFromTastes(tastes: Record<string, string> | undefined | null): string | null {
+export function buildPersonalTipFromTastes(
+  tastes: TastePreferences | undefined | null
+): string | null {
   if (!tastes) return null;
-  const focus = tastes.goal_focus;
-  const style = tastes.encouragement_style;
+  const focuses = getTasteSelections(tastes, 'goal_focus');
+  const styles = getTasteSelections(tastes, 'encouragement_style');
+  const focus = focuses[0];
+  const style = styles[0];
   if (!focus && !style) return null;
 
   const focusMap: Record<string, string> = {
@@ -138,14 +174,16 @@ export interface CoupleTasteRec {
 }
 
 export function buildTasteRecommendations(
-  myTastes: Record<string, string> | undefined | null,
-  partnerTastes: Record<string, string> | undefined | null
+  myTastes: TastePreferences | undefined | null,
+  partnerTastes: TastePreferences | undefined | null
 ): CoupleTasteRec[] {
   const recs: CoupleTasteRec[] = [];
-  const mine = myTastes || {};
-  const theirs = partnerTastes || {};
 
-  const night = theirs.couple_night || mine.couple_night;
+  const partnerNights = getTasteSelections(partnerTastes, 'couple_night');
+  const myNights = getTasteSelections(myTastes, 'couple_night');
+  const sharedNight = partnerNights.find((n) => myNights.includes(n));
+  const night = sharedNight || partnerNights[0] || myNights[0];
+
   if (night) {
     const nightIdeas: Record<string, { title: string; body: string; emoji: string }> = {
       'Board or card games': { emoji: '🎲', title: 'Mini Game Night Idea', body: 'Best-of-3 card match tonight — loser makes the drinks!' },
@@ -157,29 +195,39 @@ export function buildTasteRecommendations(
     if (nightIdeas[night]) recs.push(nightIdeas[night]);
   }
 
-  const love = theirs.love_language;
+  const partnerLoves = getTasteSelections(partnerTastes, 'love_language');
+  const partnerTreats = getTasteSelections(partnerTastes, 'favorite_treat');
+  const myVibes = getTasteSelections(myTastes, 'weekend_vibe');
+
+  const love = partnerLoves[0];
   if (love) {
     const loveIdeas: Record<string, { title: string; body: string; emoji: string }> = {
       'Words of affirmation': { emoji: '💬', title: 'Love Tip for Your Spouse', body: 'Send a quick Love Note naming one specific thing you admire about them!' },
       'Quality time': { emoji: '⏳', title: 'Love Tip for Your Spouse', body: 'Carve out 20 uninterrupted minutes today — eye contact & zero scrolling.' },
       'Acts of service': { emoji: '🤝', title: 'Love Tip for Your Spouse', body: 'Quietly take one small chore off their plate before they even ask.' },
-      'Thoughtful gifts': { emoji: '🎁', title: 'Love Tip for Your Spouse', body: theirs.favorite_treat ? `Surprise them with ${theirs.favorite_treat.toLowerCase()}!` : 'Bring home a tiny favorite snack just because.' },
+      'Thoughtful gifts': {
+        emoji: '🎁',
+        title: 'Love Tip for Your Spouse',
+        body: partnerTreats[0]
+          ? `Surprise them with ${partnerTreats[0].toLowerCase()}!`
+          : 'Bring home a tiny favorite snack just because.',
+      },
       'Physical touch': { emoji: '🤗', title: 'Love Tip for Your Spouse', body: 'Greet each other with a slow 20-second hug today!' },
     };
     if (loveIdeas[love]) recs.push(loveIdeas[love]);
-  } else if (mine.weekend_vibe) {
+  } else if (myVibes.length > 0) {
     recs.push({
       emoji: '🌟',
-      title: `Your Vibe: ${mine.weekend_vibe}`,
+      title: `Your Vibe: ${myVibes.slice(0, 2).join(' & ')}`,
       body: 'Use the Weekly Couple Planner to lock this vibe into your favorite day of the week!',
     });
   }
 
-  if (theirs.favorite_treat && recs.length < 2) {
+  if (partnerTreats.length > 0 && recs.length < 2) {
     recs.push({
       emoji: '🍬',
       title: 'Sweet Surprise Idea',
-      body: `Next treat run, grab their fave: ${theirs.favorite_treat}!`,
+      body: `Next treat run, grab their fave: ${partnerTreats.slice(0, 2).join(' or ')}!`,
     });
   }
 

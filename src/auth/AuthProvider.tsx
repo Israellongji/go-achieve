@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
+import type { TastePreferences } from '../content/tasteQuestions';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { ThemeMode } from '../theme/ThemeProvider';
 
@@ -9,7 +10,7 @@ export interface Profile {
   display_name: string;
   avatar_emoji: string;
   avatar_url: string | null;
-  taste_preferences: Record<string, string>;
+  taste_preferences: TastePreferences;
   timezone: string;
   theme: ThemeMode;
   onboarded_at: string | null;
