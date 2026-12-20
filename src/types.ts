@@ -18,6 +18,8 @@ export interface ActivityBlock {
 
 export interface TaskItem {
   id: string;
+  ownerId?: string;
+  coupleId?: string;
   title: string;
   scope: TaskScope;
   dueDate: string; // YYYY-MM-DD
@@ -38,6 +40,8 @@ export interface GoalMilestone {
 
 export interface GoalItem {
   id: string;
+  ownerId?: string;
+  coupleId?: string;
   title: string;
   description?: string;
   category: Category;
@@ -52,6 +56,8 @@ export interface GoalItem {
 
 export interface AchievementEntry {
   id: string;
+  ownerId?: string;
+  coupleId?: string;
   title: string;
   description: string;
   size: AchievementSize;
@@ -68,6 +74,7 @@ export interface AppSettings {
   darkMode: boolean;
   notificationsEnabled: boolean;
   dailyNudgeTime: string; // HH:mm e.g. "19:00"
+  showFaithFeatures?: boolean;
   lastDailyNudgeDate?: string;
 }
 
@@ -104,4 +111,172 @@ export interface PendingNudge {
   message: string;
   kind: 'overdue-task' | 'overdue-goal' | 'upcoming-activity' | 'daily-checkin';
   targetTab: 'today' | 'weekly' | 'goals';
+}
+
+// ---------------------------------------------------------------------------
+// Couples Core (Checkpoint 3)
+// ---------------------------------------------------------------------------
+export type ShareSection = 'activities' | 'tasks' | 'goals' | 'achievements';
+export type AccessGrantMap = Record<ShareSection, boolean>;
+export type UsSubTab =
+  | 'overview'
+  | 'quiz'
+  | 'ask'
+  | 'topics'
+  | 'planner'
+  | 'prayer'
+  | 'shared'
+  | 'partner'
+  | 'privacy';
+
+export interface CoupleInfo {
+  id: string;
+  name?: string;
+  anniversaryDate?: string; // YYYY-MM-DD
+  streak: number;
+  lastActiveDate?: string; // YYYY-MM-DD
+  createdAt: string;
+}
+
+export interface PartnerProfile {
+  id: string;
+  displayName: string;
+  avatarEmoji: string;
+  avatarUrl?: string;
+  tastePreferences?: Record<string, string>;
+  level?: number;
+  streak?: number;
+}
+
+export interface CoupleInvite {
+  code: string;
+  expiresAt: string; // ISO
+}
+
+export type CheerTargetType = 'achievement' | 'goal' | 'task' | 'activity';
+
+export interface CheerItem {
+  id: string;
+  coupleId: string;
+  senderId: string;
+  targetType: CheerTargetType;
+  targetId: string;
+  emoji: string;
+  message?: string;
+  createdAt: string;
+}
+
+export interface PartnerSpaceData {
+  activities: ActivityBlock[];
+  tasks: TaskItem[];
+  goals: GoalItem[];
+  achievements: AchievementEntry[];
+}
+
+// ---------------------------------------------------------------------------
+// Couple Engagement (Checkpoint 4)
+// ---------------------------------------------------------------------------
+export type QuizCategory = 'fun' | 'know_me' | 'would_you_rather' | 'love_style';
+
+export interface DailyQuizQuestion {
+  id: string;
+  category: QuizCategory;
+  prompt: string;
+  options: [string, string, string, string];
+}
+
+export interface DailyQuizSubmission {
+  id: string;
+  coupleId: string;
+  quizDate: string; // YYYY-MM-DD
+  userId: string;
+  answers: Record<string, number>; // questionId -> optionIndex (0..3)
+  submittedAt: string;
+}
+
+export interface QuestionItem {
+  id: string;
+  setId: string;
+  position: number;
+  prompt: string;
+  /** NULL for recipient until answered (enforced by server RPC + RLS). */
+  authorAnswer: string | null;
+  recipientAnswer: string | null;
+  isMatch: boolean | null;
+  answeredAt: string | null;
+}
+
+export interface QuestionSet {
+  id: string;
+  coupleId: string;
+  authorId: string;
+  recipientId: string;
+  title: string;
+  createdAt: string;
+  completedAt: string | null;
+  items: QuestionItem[];
+}
+
+export interface TopicLog {
+  id: string;
+  coupleId: string;
+  topicDate: string; // YYYY-MM-DD
+  topicId: string;
+  topicPrompt: string;
+  discussed: boolean;
+  discussedAt?: string;
+  sharedNote?: string;
+  updatedBy?: string;
+  updatedAt: string;
+}
+
+export type PlannerThemeKey =
+  | 'plans'
+  | 'checkin'
+  | 'date'
+  | 'growth'
+  | 'game_night'
+  | 'adventure'
+  | 'prayer'
+  | 'custom';
+
+export interface CouplePlannerDay {
+  id?: string;
+  coupleId: string;
+  dayOfWeek: number; // 0 = Sunday .. 6 = Saturday
+  label: string;
+  emoji: string;
+  themeKey: PlannerThemeKey;
+  plannedTime?: string; // HH:mm
+  notes?: string;
+}
+
+export interface PrayerPoint {
+  id: string;
+  coupleId: string;
+  createdBy: string;
+  title: string;
+  notes?: string;
+  answered: boolean;
+  answeredAt?: string;
+  answeredNote?: string;
+  createdAt: string;
+}
+
+export interface LoveNote {
+  id: string;
+  coupleId: string;
+  senderId: string;
+  emoji: string;
+  message: string;
+  readAt?: string;
+  createdAt: string;
+}
+
+export interface CoupleWeeklyRecap {
+  quizzesCompleted: number;
+  questionsAnswered: number;
+  topicsDiscussed: number;
+  prayersAnswered: number;
+  loveNotesSent: number;
 }
